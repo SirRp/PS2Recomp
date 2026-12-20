@@ -1,0 +1,56 @@
+
+name: Build PS2Recomp Tools
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-tools:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake ninja-build \
+            build-essential \
+            git
+
+      - name: Check environment
+        run: |
+          cmake --version
+          ninja --version
+          g++ --version
+          df -h
+
+      - name: Configure
+        run: |
+          cmake -S . -B build \
+            -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compile tools
+        run: |
+          cmake --build build \
+            --parallel 2
+
+      - name: Inspect output
+        run: |
+          find build -type f -executable
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: PS2Recomp-Linux-Tools
+          path: build/
+          if-no-files-found: error
+          retention-days: 7
